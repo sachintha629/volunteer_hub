@@ -39,3 +39,9 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# documents and archives (never commit reports/handouts)
+*.pdf
+*.doc
+*.docx
+*.zip
