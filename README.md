@@ -39,14 +39,48 @@ It connects volunteers, neighborhood residents, and verified NGOs across Sri Lan
 
 ---
 
-## 3. Enterprise Folder Structure
+## 3. Design Artifacts & App Screenshots (15 Screens)
+
+All visual deliverables across the full design-to-code lifecycle are archived in this repository (PDF, Word, and ZIP files are intentionally excluded via `.gitignore`):
+
+- **Part 01 — Balsamiq Low-Fi Wireframes (15 PNGs):** [`docs/design/part01-balsamiq-lowfi/`](docs/design/part01-balsamiq-lowfi) · [Live Balsamiq Project](https://balsamiq.cloud/sow087r/pwk2dv3)
+- **Part 02 — Figma High-Fi UI Screens (15 PNGs):** [`docs/design/part02-figma-highfi/`](docs/design/part02-figma-highfi) · [Figma Design](https://www.figma.com/design/YUnLuFpgHXSA9gbo5s2GbI) · [Interactive Prototype](https://www.figma.com/proto/YUnLuFpgHXSA9gbo5s2GbI/VolunteerHub---Scenario-5--iPhone-18-Pro-Max-)
+- **Part 03 — React Native Output Screenshots (15 PNGs):** [`docs/screenshots/part03-react-native-output/`](docs/screenshots/part03-react-native-output)
+
+| # | Screen | Low-Fi (Balsamiq) | High-Fi (Figma) | Live App Output (RN) |
+|---|---|---|---|---|
+| 01 | Welcome | [PNG](docs/design/part01-balsamiq-lowfi/01_Welcome.png) | [PNG](docs/design/part02-figma-highfi/01_Welcome_HighFi.png) | [PNG](docs/screenshots/part03-react-native-output/01_Welcome_Output.png) |
+| 02 | Login | [PNG](docs/design/part01-balsamiq-lowfi/02_Login.png) | [PNG](docs/design/part02-figma-highfi/02_Login_HighFi.png) | [PNG](docs/screenshots/part03-react-native-output/02_Login_Output.png) |
+| 03 | Sign Up | [PNG](docs/design/part01-balsamiq-lowfi/03_Sign_Up.png) | [PNG](docs/design/part02-figma-highfi/03_Sign_Up_HighFi.png) | [PNG](docs/screenshots/part03-react-native-output/03_Sign_Up_Output.png) |
+| 04 | Profile Setup | [PNG](docs/design/part01-balsamiq-lowfi/04_Profile_Setup.png) | [PNG](docs/design/part02-figma-highfi/04_Profile_Setup_HighFi.png) | [PNG](docs/screenshots/part03-react-native-output/04_Profile_Setup_Output.png) |
+| 05 | Dashboard | [PNG](docs/design/part01-balsamiq-lowfi/05_Dashboard.png) | [PNG](docs/design/part02-figma-highfi/05_Dashboard_HighFi.png) | [PNG](docs/screenshots/part03-react-native-output/05_Dashboard_Output.png) |
+| 06 | Explore | [PNG](docs/design/part01-balsamiq-lowfi/06_Explore_Opportunities.png) | [PNG](docs/design/part02-figma-highfi/06_Explore_Opportunities_HighFi.png) | [PNG](docs/screenshots/part03-react-native-output/06_Explore_Opportunities_Output.png) |
+| 07 | Details | [PNG](docs/design/part01-balsamiq-lowfi/07_Opportunity_Details.png) | [PNG](docs/design/part02-figma-highfi/07_Opportunity_Details_HighFi.png) | [PNG](docs/screenshots/part03-react-native-output/07_Opportunity_Details_Output.png) |
+| 08 | Post Request | [PNG](docs/design/part01-balsamiq-lowfi/08_Post_Help_Request.png) | [PNG](docs/design/part02-figma-highfi/08_Post_Help_Request_HighFi.png) | [PNG](docs/screenshots/part03-react-native-output/08_Post_Help_Request_Output.png) |
+| 09 | My Activities | [PNG](docs/design/part01-balsamiq-lowfi/09_My_Activities.png) | [PNG](docs/design/part02-figma-highfi/09_My_Activities_HighFi.png) | [PNG](docs/screenshots/part03-react-native-output/09_My_Activities_Output.png) |
+| 10 | Messages | [PNG](docs/design/part01-balsamiq-lowfi/10_Messages.png) | [PNG](docs/design/part02-figma-highfi/10_Messages_HighFi.png) | [PNG](docs/screenshots/part03-react-native-output/10_Messages_Output.png) |
+| 11 | Notifications | [PNG](docs/design/part01-balsamiq-lowfi/11_Notifications.png) | [PNG](docs/design/part02-figma-highfi/11_Notifications_HighFi.png) | [PNG](docs/screenshots/part03-react-native-output/11_Notifications_Output.png) |
+| 12 | Profile | [PNG](docs/design/part01-balsamiq-lowfi/12_Profile.png) | [PNG](docs/design/part02-figma-highfi/12_Profile_HighFi.png) | [PNG](docs/screenshots/part03-react-native-output/12_Profile_Output.png) |
+| 13 | Chat View | [PNG](docs/design/part01-balsamiq-lowfi/13_Chat_Conversation.png) | [PNG](docs/design/part02-figma-highfi/13_Chat_Conversation_HighFi.png) | [PNG](docs/screenshots/part03-react-native-output/13_Chat_Conversation_Output.png) |
+| 14 | QR Pass | [PNG](docs/design/part01-balsamiq-lowfi/14_QR_Attendance_Pass.png) | [PNG](docs/design/part02-figma-highfi/14_QR_Attendance_Pass_HighFi.png) | [PNG](docs/screenshots/part03-react-native-output/14_QR_Attendance_Pass_Output.png) |
+| 15 | Certificate | [PNG](docs/design/part01-balsamiq-lowfi/15_Verified_Certificate.png) | [PNG](docs/design/part02-figma-highfi/15_Verified_Certificate_HighFi.png) | [PNG](docs/screenshots/part03-react-native-output/15_Verified_Certificate_Output.png) |
+
+---
+
+## 4. Enterprise Folder Structure
 
 ```text
-VolunteerHubApp/
+volunteer_hub/
 ├── App.tsx                              # Root SafeAreaProvider, VolunteerProvider & StatusBar
 ├── index.ts                             # Expo entry registration
 ├── package.json                         # Dependencies & npm scripts
 ├── tsconfig.json                        # Strict TypeScript configuration
+├── docs/
+│   ├── design/
+│   │   ├── part01-balsamiq-lowfi/       # 15 Balsamiq low-fidelity wireframes (PNG)
+│   │   └── part02-figma-highfi/         # 15 Figma high-fidelity UI screens (PNG)
+│   └── screenshots/
+│       └── part03-react-native-output/  # 15 live React Native output screenshots (PNG)
 └── src/
     ├── components/
     │   ├── AppButton.tsx                # Primary/secondary/urgent button with ActivityIndicator
@@ -73,11 +107,11 @@ VolunteerHubApp/
 
 ---
 
-## 4. Getting Started & Running Commands
+## 5. Getting Started & Running Commands
 
 ```bash
-# 1. Navigate into the project folder
-cd VolunteerHubApp
+# 1. Navigate into the project folder (or cloned volunteer_hub repo)
+cd app
 
 # 2. Install dependencies
 npm install
