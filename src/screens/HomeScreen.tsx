@@ -10,7 +10,6 @@ import {
   ActivityIndicator,
   Alert,
   RefreshControl,
-  Modal,
   StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -21,56 +20,37 @@ import {
   RootStackParamList,
   VolunteerOpportunity,
 } from '../types/navigation';
-import {
-  DEFAULT_USER_PROFILE,
-  INITIAL_OPPORTUNITIES,
-  INITIAL_USER_STATS,
-  OPPORTUNITY_CATEGORIES,
-} from '../data/mockVolunteerData';
+import { useVolunteer } from '../context/VolunteerContext';
+import { OPPORTUNITY_CATEGORIES } from '../data/mockVolunteerData';
 import { StatMetricCard } from '../components/StatMetricCard';
 import { OpportunityCard } from '../components/OpportunityCard';
-import { PostRequestModal } from '../components/PostRequestModal';
 import { AppButton } from '../components/AppButton';
+import { FloatingTabBar } from '../components/FloatingTabBar';
 import { COLORS, RADIUS, SHADOWS } from '../theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
 
 export const HomeScreen: React.FC<Props> = ({ navigation, route }) => {
-  const userName = route.params?.userName ?? DEFAULT_USER_PROFILE.fullName;
-  const firstName = userName.split(' ').pop() || DEFAULT_USER_PROFILE.shortName;
-  const userRole = route.params?.userRole ?? 'Volunteer';
+  const {
+    userProfile,
+    updateUserProfile,
+    opportunities,
+    toggleJoinOpportunity,
+    unreadNotificationCount,
+    stats,
+  } = useVolunteer();
 
-  // State for major React Native components:
-  // 1. ScrollView + RefreshControl
-  // 2. TextInput (live search)
-  // 3. FlatList (horizontal category filter list)
-  // 4. Switch (Emergency SOS Alerts filter & push toggle)
-  // 5. ActivityIndicator (async shift registration & sync)
-  // 6. Alert + Banner feedback
-  // 7. Modal (Post Help Request & Opportunity QR Pass Details)
-  // 8. TouchableOpacity buttons & floating navigation bar
+  const displayName = route.params?.userName ?? userProfile.fullName;
+  const firstName = displayName.split(' ').pop() || 'Dilshan';
+  const userRole = route.params?.userRole ?? userProfile.role;
+
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] =
     useState<OpportunityCategory>('All');
   const [urgentOnlySwitch, setUrgentOnlySwitch] = useState(false);
-  const [sosPushEnabled, setSosPushEnabled] = useState(true);
-  const [opportunities, setOpportunities] =
-    useState<VolunteerOpportunity[]>(INITIAL_OPPORTUNITIES);
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [isPostModalOpen, setIsPostModalOpen] = useState(false);
-  const [selectedOpportunity, setSelectedOpportunity] =
-    useState<VolunteerOpportunity | null>(null);
   const [bannerFeedback, setBannerFeedback] = useState<string | null>(null);
-
-  const stats = useMemo(() => {
-    const extraJoined = opportunities.filter((o) => o.isJoined).length - 1;
-    return {
-      hoursLogged: INITIAL_USER_STATS.hoursLogged + Math.max(0, extraJoined * 4),
-      eventsJoined: INITIAL_USER_STATS.eventsJoined + Math.max(0, extraJoined),
-      badgesWon: INITIAL_USER_STATS.badgesWon,
-    };
-  }, [opportunities]);
 
   const urgentCount = useMemo(
     () => opportunities.filter((o) => o.isUrgent).length,
@@ -98,52 +78,25 @@ export const HomeScreen: React.FC<Props> = ({ navigation, route }) => {
     setTimeout(() => {
       setIsRefreshing(false);
       setBannerFeedback('Community feed synced with latest Colombo NGO alerts.');
-    }, 600);
+    }, 550);
   };
 
   const handleToggleJoin = (opportunity: VolunteerOpportunity) => {
     setProcessingId(opportunity.id);
     setTimeout(() => {
-      const joining = !opportunity.isJoined;
-      setOpportunities((prev) =>
-        prev.map((item) =>
-          item.id === opportunity.id
-            ? {
-                ...item,
-                isJoined: joining,
-                joinedCount: joining
-                  ? Math.min(item.totalSlots, item.joinedCount + 1)
-                  : Math.max(0, item.joinedCount - 1),
-              }
-            : item
-        )
-      );
+      const { joined } = toggleJoinOpportunity(opportunity.id);
       setProcessingId(null);
 
-      const message = joining
+      const message = joined
         ? `Registered for "${opportunity.title}" (+${opportunity.creditHours} verified hours).`
         : `Cancelled registration for "${opportunity.title}".`;
       setBannerFeedback(message);
       Alert.alert(
-        joining ? 'Shift Confirmed' : 'Shift Cancelled',
+        joined ? 'Shift Confirmed' : 'Shift Cancelled',
         message,
         [{ text: 'OK' }]
       );
-    }, 450);
-  };
-
-  const handleAddRequest = (newOpportunity: VolunteerOpportunity) => {
-    setOpportunities((prev) => [newOpportunity, ...prev]);
-    setIsPostModalOpen(false);
-    const msg = `Published "${newOpportunity.title}" to community feed.`;
-    setBannerFeedback(msg);
-    Alert.alert('Request Published', msg, [{ text: 'Great' }]);
-  };
-
-  const handleNotificationBell = () => {
-    const msg = `${urgentCount} urgent community SOS requests active near Colombo District.`;
-    setBannerFeedback(msg);
-    Alert.alert('Community Notifications', msg, [{ text: 'View Feed' }]);
+    }, 350);
   };
 
   return (
@@ -160,45 +113,40 @@ export const HomeScreen: React.FC<Props> = ({ navigation, route }) => {
             />
           }
         >
-          {/* Top Greeting Header */}
+          {/* Greeting Header */}
           <View style={styles.headerRow}>
-            <View style={styles.greetingCol}>
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => navigation.navigate('Profile')}
+              style={styles.greetingCol}
+            >
               <Text style={styles.greetingTitle}>Good Morning, {firstName}</Text>
               <Text style={styles.greetingSub}>
-                Colombo • {userRole} • Impact Level 4 Champion
+                Colombo • {userRole} • {stats.impactLevel}
               </Text>
-            </View>
+            </TouchableOpacity>
 
-            <View style={styles.headerActions}>
-              <TouchableOpacity
-                onPress={handleNotificationBell}
-                style={styles.iconCircle}
-                accessibilityLabel="Notifications"
-              >
-                <Ionicons
-                  name="notifications-outline"
-                  size={20}
-                  color={COLORS.textPrimary}
-                />
-                <View style={styles.redDot} />
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                testID="home-signout-top"
-                onPress={() => navigation.navigate('Login')}
-                style={styles.iconCircle}
-                accessibilityLabel="Sign Out to Login"
-              >
-                <Ionicons
-                  name="log-out-outline"
-                  size={20}
-                  color={COLORS.urgent}
-                />
-              </TouchableOpacity>
-            </View>
+            <TouchableOpacity
+              testID="home-notifications-btn"
+              onPress={() => navigation.navigate('Notifications')}
+              style={styles.iconCircle}
+              accessibilityLabel="Open Notifications"
+            >
+              <Ionicons
+                name="notifications-outline"
+                size={20}
+                color={COLORS.textPrimary}
+              />
+              {unreadNotificationCount > 0 ? (
+                <View style={styles.unreadBadge}>
+                  <Text style={styles.unreadBadgeText}>
+                    {unreadNotificationCount}
+                  </Text>
+                </View>
+              ) : null}
+            </TouchableOpacity>
           </View>
 
-          {/* Live Feedback Banner */}
           {bannerFeedback ? (
             <View style={styles.feedbackBanner}>
               <Ionicons
@@ -213,9 +161,13 @@ export const HomeScreen: React.FC<Props> = ({ navigation, route }) => {
             </View>
           ) : null}
 
-          {/* Component 1: Capsule Search TextInput */}
+          {/* Capsule Search TextInput */}
           <View style={styles.searchBar}>
-            <Ionicons name="search-outline" size={18} color={COLORS.textSecondary} />
+            <Ionicons
+              name="search-outline"
+              size={18}
+              color={COLORS.textSecondary}
+            />
             <TextInput
               testID="home-search-input"
               style={styles.searchInput}
@@ -235,31 +187,55 @@ export const HomeScreen: React.FC<Props> = ({ navigation, route }) => {
             ) : null}
           </View>
 
-          {/* Verified Volunteer Impact Metrics */}
+          {/* Interactive Impact Stats Row */}
           <View style={styles.statsRow}>
-            <StatMetricCard
-              value={`${stats.hoursLogged}h`}
-              caption="Hours Logged"
-              iconName="time-outline"
-            />
-            <StatMetricCard
-              value={`${stats.eventsJoined}`}
-              caption="Events Joined"
-              iconName="calendar-outline"
-            />
-            <StatMetricCard
-              value={`${stats.badgesWon}`}
-              caption="Badges Won"
-              iconName="ribbon-outline"
-            />
+            <TouchableOpacity
+              style={styles.statTouchable}
+              activeOpacity={0.85}
+              onPress={() => navigation.navigate('VerifiedCertificate')}
+            >
+              <StatMetricCard
+                value={`${stats.hoursLogged}h`}
+                caption="Hours Logged"
+                iconName="time-outline"
+              />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.statTouchable}
+              activeOpacity={0.85}
+              onPress={() =>
+                navigation.navigate('MyActivities', { initialTab: 'Upcoming' })
+              }
+            >
+              <StatMetricCard
+                value={`${stats.eventsJoined}`}
+                caption="Events Joined"
+                iconName="calendar-outline"
+              />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.statTouchable}
+              activeOpacity={0.85}
+              onPress={() => navigation.navigate('Profile')}
+            >
+              <StatMetricCard
+                value={`${stats.badgesWon}`}
+                caption="Badges Won"
+                iconName="ribbon-outline"
+              />
+            </TouchableOpacity>
           </View>
 
-          {/* Quick Action Buttons */}
+          {/* Quick Actions */}
           <View style={styles.quickActionsRow}>
             <AppButton
-              testID="open-post-modal-btn"
+              testID="home-post-request-btn"
               title="+ Post Help Request"
-              onPress={() => setIsPostModalOpen(true)}
+              onPress={() =>
+                navigation.navigate('PostHelpRequest', {
+                  initialMode: 'request',
+                })
+              }
               style={styles.quickBtn}
             />
             <AppButton
@@ -270,7 +246,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation, route }) => {
             />
           </View>
 
-          {/* Component 2: Live Switch Controls Card */}
+          {/* Emergency SOS Switch Controls */}
           <View style={styles.switchCard}>
             <View style={styles.switchItem}>
               <View style={styles.switchTextCol}>
@@ -283,9 +259,9 @@ export const HomeScreen: React.FC<Props> = ({ navigation, route }) => {
               </View>
               <Switch
                 testID="sos-push-switch"
-                value={sosPushEnabled}
+                value={userProfile.sosAlertsEnabled}
                 onValueChange={(val) => {
-                  setSosPushEnabled(val);
+                  updateUserProfile({ sosAlertsEnabled: val });
                   setBannerFeedback(
                     val
                       ? 'Emergency SOS alerts enabled for Colombo District.'
@@ -316,16 +292,19 @@ export const HomeScreen: React.FC<Props> = ({ navigation, route }) => {
             </View>
           </View>
 
-          {/* Component 3: Horizontal FlatList for Category Filter Pills */}
+          {/* Recommended Opportunities Header + Horizontal FlatList */}
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Recommended Opportunities</Text>
-            {isRefreshing ? (
-              <ActivityIndicator size="small" color={COLORS.brand} />
-            ) : (
-              <Text style={styles.countLabel}>
-                {filteredOpportunities.length} Active
-              </Text>
-            )}
+            <TouchableOpacity
+              onPress={() => navigation.navigate('Explore')}
+              activeOpacity={0.75}
+            >
+              {isRefreshing ? (
+                <ActivityIndicator size="small" color={COLORS.brand} />
+              ) : (
+                <Text style={styles.seeAllLabel}>See All →</Text>
+              )}
+            </TouchableOpacity>
           </View>
 
           <FlatList
@@ -358,7 +337,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation, route }) => {
             }}
           />
 
-          {/* Volunteer Opportunity Feed */}
+          {/* Opportunity Feed */}
           {filteredOpportunities.length === 0 ? (
             <View style={styles.emptyState}>
               <Ionicons
@@ -368,7 +347,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation, route }) => {
               />
               <Text style={styles.emptyTitle}>No matching opportunities</Text>
               <Text style={styles.emptySub}>
-                Try clearing your search filter or disabling Urgent SOS Only.
+                Clear your search or toggle off Urgent SOS Only.
               </Text>
             </View>
           ) : (
@@ -378,137 +357,17 @@ export const HomeScreen: React.FC<Props> = ({ navigation, route }) => {
                 item={opp}
                 isProcessing={processingId === opp.id}
                 onToggleJoin={handleToggleJoin}
-                onInspectDetails={setSelectedOpportunity}
+                onInspectDetails={(selected) =>
+                  navigation.navigate('OpportunityDetails', {
+                    opportunityId: selected.id,
+                  })
+                }
               />
             ))
           )}
         </ScrollView>
 
-        {/* Floating iOS Capsule Bottom Navigation Bar linking all 3 screens */}
-        <View style={styles.bottomDockWrap}>
-          <View style={styles.floatingTabBar}>
-            <TouchableOpacity
-              style={[styles.tabItem, styles.tabItemActive]}
-              onPress={() => {
-                setSelectedCategory('All');
-                setUrgentOnlySwitch(false);
-              }}
-            >
-              <Ionicons name="home" size={18} color={COLORS.brand} />
-              <Text style={[styles.tabLabel, styles.tabLabelActive]}>Home</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.tabItem}
-              onPress={() => setIsPostModalOpen(true)}
-            >
-              <Ionicons
-                name="add-circle-outline"
-                size={19}
-                color={COLORS.textSecondary}
-              />
-              <Text style={styles.tabLabel}>Post</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              testID="home-go-signup"
-              style={styles.tabItem}
-              onPress={() =>
-                navigation.navigate('Signup', {
-                  preselectedRole: 'Organization',
-                })
-              }
-            >
-              <Ionicons
-                name="person-add-outline"
-                size={18}
-                color={COLORS.textSecondary}
-              />
-              <Text style={styles.tabLabel}>Signup</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              testID="home-go-login"
-              style={styles.tabItem}
-              onPress={() => navigation.navigate('Login')}
-            >
-              <Ionicons
-                name="log-in-outline"
-                size={19}
-                color={COLORS.textSecondary}
-              />
-              <Text style={styles.tabLabel}>Login</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Modal 1: Post Community Help Request */}
-        <PostRequestModal
-          visible={isPostModalOpen}
-          onClose={() => setIsPostModalOpen(false)}
-          onSubmitRequest={handleAddRequest}
-        />
-
-        {/* Modal 2: Opportunity Details & QR Attendance Pass Preview */}
-        <Modal
-          visible={Boolean(selectedOpportunity)}
-          transparent
-          animationType="fade"
-          onRequestClose={() => setSelectedOpportunity(null)}
-        >
-          <View style={styles.detailOverlay}>
-            <View style={styles.detailCard}>
-              {selectedOpportunity ? (
-                <>
-                  <View style={styles.detailHeader}>
-                    <Text style={styles.detailBadge}>
-                      {selectedOpportunity.category} • +
-                      {selectedOpportunity.creditHours} Verified Hours
-                    </Text>
-                    <TouchableOpacity
-                      onPress={() => setSelectedOpportunity(null)}
-                    >
-                      <Ionicons
-                        name="close-circle"
-                        size={24}
-                        color={COLORS.textSecondary}
-                      />
-                    </TouchableOpacity>
-                  </View>
-                  <Text style={styles.detailTitle}>
-                    {selectedOpportunity.title}
-                  </Text>
-                  <Text style={styles.detailOrg}>
-                    Hosted by {selectedOpportunity.organizer}
-                  </Text>
-                  <Text style={styles.detailMeta}>
-                    {selectedOpportunity.dateLabel} •{' '}
-                    {selectedOpportunity.location}
-                  </Text>
-                  <Text style={styles.detailDesc}>
-                    {selectedOpportunity.description}
-                  </Text>
-
-                  <AppButton
-                    title={
-                      selectedOpportunity.isJoined
-                        ? 'Cancel Shift Registration'
-                        : 'Confirm & Join Opportunity'
-                    }
-                    variant={
-                      selectedOpportunity.isJoined ? 'secondary' : 'primary'
-                    }
-                    onPress={() => {
-                      const target = selectedOpportunity;
-                      setSelectedOpportunity(null);
-                      handleToggleJoin(target);
-                    }}
-                  />
-                </>
-              ) : null}
-            </View>
-          </View>
-        </Modal>
+        <FloatingTabBar activeTab="Home" />
       </View>
     </SafeAreaView>
   );
@@ -541,7 +400,7 @@ const styles = StyleSheet.create({
     marginRight: 10,
   },
   greetingTitle: {
-    fontSize: 21,
+    fontSize: 22,
     fontWeight: '800',
     color: COLORS.textPrimary,
     letterSpacing: -0.4,
@@ -552,14 +411,9 @@ const styles = StyleSheet.create({
     color: COLORS.brand,
     marginTop: 2,
   },
-  headerActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
   iconCircle: {
-    width: 40,
-    height: 40,
+    width: 42,
+    height: 42,
     borderRadius: RADIUS.pill,
     backgroundColor: COLORS.bgSurface,
     borderWidth: 1,
@@ -568,14 +422,24 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     ...SHADOWS.card,
   },
-  redDot: {
+  unreadBadge: {
     position: 'absolute',
-    top: 9,
-    right: 10,
-    width: 7,
-    height: 7,
-    borderRadius: 4,
+    top: -2,
+    right: -2,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
     backgroundColor: COLORS.urgent,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+    borderWidth: 1.5,
+    borderColor: COLORS.bgGrouped,
+  },
+  unreadBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: COLORS.textInverse,
   },
   feedbackBanner: {
     flexDirection: 'row',
@@ -617,6 +481,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 10,
     marginBottom: 14,
+  },
+  statTouchable: {
+    flex: 1,
   },
   quickActionsRow: {
     flexDirection: 'row',
@@ -674,14 +541,13 @@ const styles = StyleSheet.create({
     color: COLORS.textPrimary,
     letterSpacing: -0.3,
   },
-  countLabel: {
-    fontSize: 12,
+  seeAllLabel: {
+    fontSize: 13,
     fontWeight: '700',
     color: COLORS.brand,
   },
   categoryList: {
     paddingBottom: 12,
-    gap: 8,
   },
   categoryChip: {
     paddingHorizontal: 14,
@@ -723,92 +589,5 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     textAlign: 'center',
     marginTop: 4,
-  },
-  bottomDockWrap: {
-    position: 'absolute',
-    left: 16,
-    right: 16,
-    bottom: 12,
-  },
-  floatingTabBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: COLORS.bgSurface,
-    borderRadius: RADIUS.pill,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: COLORS.borderSubtle,
-    ...SHADOWS.floating,
-  },
-  tabItem: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 5,
-    borderRadius: RADIUS.pill,
-  },
-  tabItemActive: {
-    backgroundColor: COLORS.brandSoft,
-  },
-  tabLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: COLORS.textSecondary,
-    marginTop: 2,
-  },
-  tabLabelActive: {
-    color: COLORS.brand,
-    fontWeight: '700',
-  },
-  detailOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 22,
-  },
-  detailCard: {
-    width: '100%',
-    maxWidth: 400,
-    backgroundColor: COLORS.bgSurface,
-    borderRadius: RADIUS.lg,
-    padding: 22,
-    ...SHADOWS.floating,
-  },
-  detailHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  detailBadge: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.brand,
-  },
-  detailTitle: {
-    fontSize: 19,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-    marginBottom: 4,
-  },
-  detailOrg: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: COLORS.textMuted,
-    marginBottom: 4,
-  },
-  detailMeta: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
-    marginBottom: 12,
-  },
-  detailDesc: {
-    fontSize: 14,
-    lineHeight: 20,
-    color: COLORS.textPrimary,
-    marginBottom: 18,
   },
 });
