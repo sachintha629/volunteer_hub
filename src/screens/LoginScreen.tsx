@@ -14,15 +14,17 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { RootStackParamList } from '../types/navigation';
-import { DEFAULT_USER_PROFILE } from '../data/mockVolunteerData';
+import { useVolunteer } from '../context/VolunteerContext';
 import { FormInputField } from '../components/FormInputField';
 import { AppButton } from '../components/AppButton';
+import { ScreenHeader } from '../components/ScreenHeader';
 import { COLORS, RADIUS, SHADOWS } from '../theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
 
 export const LoginScreen: React.FC<Props> = ({ navigation }) => {
-  const [email, setEmail] = useState(DEFAULT_USER_PROFILE.email);
+  const { userProfile, updateUserProfile } = useVolunteer();
+  const [email, setEmail] = useState(userProfile.email);
   const [password, setPassword] = useState('Volunteer@2026');
   const [keepSignedIn, setKeepSignedIn] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -47,18 +49,19 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
     setStatusMessage(null);
 
     setTimeout(() => {
+      updateUserProfile({ email: email.trim() });
       setIsSubmitting(false);
       navigation.navigate('Home', {
-        userName: DEFAULT_USER_PROFILE.fullName,
+        userName: userProfile.fullName,
         userEmail: email.trim(),
-        userRole: 'Volunteer',
-        district: DEFAULT_USER_PROFILE.district,
+        userRole: userProfile.role,
+        district: userProfile.district,
       });
-    }, 450);
+    }, 350);
   };
 
   const handleForgotPassword = () => {
-    const msg = `A password reset link has been sent to ${email || DEFAULT_USER_PROFILE.email}.`;
+    const msg = `A password reset link has been sent to ${email || userProfile.email}.`;
     setStatusMessage(msg);
     Alert.alert('Password Reset Sent', msg, [{ text: 'OK' }]);
   };
@@ -68,12 +71,12 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
     setTimeout(() => {
       setIsSubmitting(false);
       navigation.navigate('Home', {
-        userName: DEFAULT_USER_PROFILE.fullName,
-        userEmail: DEFAULT_USER_PROFILE.email,
-        userRole: 'Volunteer',
-        district: `${DEFAULT_USER_PROFILE.district} (${provider})`,
+        userName: userProfile.fullName,
+        userEmail: userProfile.email,
+        userRole: userProfile.role,
+        district: `${userProfile.district} (${provider})`,
       });
-    }, 350);
+    }, 300);
   };
 
   return (
@@ -87,23 +90,12 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* Brand Emblem & Scenario Header */}
-          <View style={styles.heroSection}>
-            <View style={styles.heroBadge}>
-              <Ionicons name="heart-half" size={34} color={COLORS.brand} />
-            </View>
-            <Text style={styles.brandName}>VolunteerHub</Text>
-            <Text style={styles.brandTagline}>
-              Connect. Help. Empower Sri Lanka.
-            </Text>
-          </View>
-
-          <View style={styles.headerBlock}>
-            <Text style={styles.screenTitle}>Welcome Back</Text>
-            <Text style={styles.screenSubtitle}>
-              Sign in to manage your volunteer shifts and community impact.
-            </Text>
-          </View>
+          <ScreenHeader
+            title="Welcome Back"
+            subtitle="Sign in to manage your volunteer shifts and community impact."
+            backLabel="Back"
+            onBack={() => navigation.navigate('Welcome')}
+          />
 
           {statusMessage ? (
             <View style={styles.infoBanner}>
@@ -112,7 +104,6 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
             </View>
           ) : null}
 
-          {/* Grouped iOS Login Form Card */}
           <View style={styles.formCard}>
             <FormInputField
               testID="login-email-input"
@@ -122,7 +113,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
                 setEmail(val);
                 if (errors.email) setErrors((e) => ({ ...e, email: undefined }));
               }}
-              placeholder="name@ousl.lk"
+              placeholder="s26000865@ousl.lk"
               keyboardType="email-address"
               iconName="mail-outline"
               error={errors.email}
@@ -216,53 +207,11 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 22,
-    paddingTop: 14,
+    paddingTop: 12,
     paddingBottom: 30,
     maxWidth: 460,
     width: '100%',
     alignSelf: 'center',
-  },
-  heroSection: {
-    alignItems: 'center',
-    marginBottom: 18,
-  },
-  heroBadge: {
-    width: 68,
-    height: 68,
-    borderRadius: 20,
-    backgroundColor: COLORS.brandSoft,
-    borderWidth: 1.5,
-    borderColor: COLORS.brand,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 10,
-  },
-  brandName: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-    letterSpacing: -0.5,
-  },
-  brandTagline: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: COLORS.brand,
-    marginTop: 2,
-  },
-  headerBlock: {
-    marginBottom: 14,
-  },
-  screenTitle: {
-    fontSize: 27,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-    letterSpacing: -0.6,
-  },
-  screenSubtitle: {
-    fontSize: 14,
-    color: COLORS.textSecondary,
-    marginTop: 4,
-    lineHeight: 20,
   },
   infoBanner: {
     flexDirection: 'row',
@@ -338,7 +287,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 14,
+    marginTop: 18,
   },
   footerPrompt: {
     fontSize: 14,

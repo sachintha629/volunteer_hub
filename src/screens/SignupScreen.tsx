@@ -12,39 +12,28 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Ionicons } from '@expo/vector-icons';
 import { RootStackParamList, UserRole } from '../types/navigation';
-import { DEFAULT_USER_PROFILE, SKILL_OPTIONS } from '../data/mockVolunteerData';
+import { useVolunteer } from '../context/VolunteerContext';
 import { FormInputField } from '../components/FormInputField';
 import { AppButton } from '../components/AppButton';
+import { ScreenHeader } from '../components/ScreenHeader';
 import { COLORS, RADIUS, SHADOWS } from '../theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Signup'>;
 
 export const SignupScreen: React.FC<Props> = ({ navigation, route }) => {
+  const { userProfile, updateUserProfile } = useVolunteer();
   const [role, setRole] = useState<UserRole>(
-    route.params?.preselectedRole ?? 'Volunteer'
+    route.params?.preselectedRole ?? userProfile.role
   );
-  const [fullName, setFullName] = useState(DEFAULT_USER_PROFILE.fullName);
-  const [email, setEmail] = useState(DEFAULT_USER_PROFILE.email);
-  const [phone, setPhone] = useState('+94 77 458 9210');
-  const [district, setDistrict] = useState('Colombo District, Sri Lanka');
+  const [fullName, setFullName] = useState(userProfile.fullName);
+  const [email, setEmail] = useState(userProfile.email);
+  const [phone, setPhone] = useState(userProfile.phone);
   const [password, setPassword] = useState('Volunteer@2026');
   const [confirmPassword, setConfirmPassword] = useState('Volunteer@2026');
-  const [selectedSkills, setSelectedSkills] = useState<string[]>([
-    'First Aid',
-    'IT & Coding',
-    'Youth Tutoring',
-  ]);
   const [agreedTerms, setAgreedTerms] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-
-  const toggleSkill = (skill: string) => {
-    setSelectedSkills((prev) =>
-      prev.includes(skill) ? prev.filter((s) => s !== skill) : [...prev, skill]
-    );
-  };
 
   const validateSignup = (): boolean => {
     const nextErrors: Record<string, string> = {};
@@ -79,14 +68,15 @@ export const SignupScreen: React.FC<Props> = ({ navigation, route }) => {
     setIsSubmitting(true);
 
     setTimeout(() => {
-      setIsSubmitting(false);
-      navigation.navigate('Home', {
-        userName: fullName.trim(),
-        userEmail: email.trim(),
-        userRole: role,
-        district: district.trim(),
+      updateUserProfile({
+        fullName: fullName.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        role,
       });
-    }, 450);
+      setIsSubmitting(false);
+      navigation.navigate('ProfileSetup');
+    }, 350);
   };
 
   return (
@@ -100,20 +90,12 @@ export const SignupScreen: React.FC<Props> = ({ navigation, route }) => {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* Back Navigation */}
-          <TouchableOpacity
-            testID="signup-back-to-login"
-            onPress={() => navigation.navigate('Login')}
-            style={styles.backNav}
-          >
-            <Ionicons name="chevron-back" size={20} color={COLORS.brand} />
-            <Text style={styles.backText}>Back to Sign In</Text>
-          </TouchableOpacity>
-
-          <Text style={styles.screenTitle}>Create Account</Text>
-          <Text style={styles.screenSubtitle}>
-            Join VolunteerHub as an individual volunteer or verified NGO.
-          </Text>
+          <ScreenHeader
+            title="Create Account"
+            subtitle="Join as an individual volunteer or verified NGO."
+            backLabel="Back"
+            onBack={() => navigation.navigate('Welcome')}
+          />
 
           {/* iOS Segmented Control for Role */}
           <View style={styles.segmentedBar}>
@@ -144,7 +126,7 @@ export const SignupScreen: React.FC<Props> = ({ navigation, route }) => {
             })}
           </View>
 
-          {/* Registration Input Fields Card */}
+          {/* Registration Form Card */}
           <View style={styles.formCard}>
             <FormInputField
               testID="signup-name-input"
@@ -172,19 +154,10 @@ export const SignupScreen: React.FC<Props> = ({ navigation, route }) => {
               label="Mobile Number"
               value={phone}
               onChangeText={setPhone}
-              placeholder="+94 77 123 4567"
+              placeholder="+94 77 458 9210"
               keyboardType="phone-pad"
               iconName="call-outline"
               error={errors.phone}
-            />
-
-            <FormInputField
-              label="District / Home Base"
-              value={district}
-              onChangeText={setDistrict}
-              placeholder="Colombo District, Sri Lanka"
-              iconName="location-outline"
-              autoCapitalize="words"
             />
 
             <FormInputField
@@ -208,41 +181,6 @@ export const SignupScreen: React.FC<Props> = ({ navigation, route }) => {
             />
           </View>
 
-          {/* Interactive Skill Tags Selector */}
-          <View style={styles.skillsCard}>
-            <Text style={styles.sectionLabel}>
-              Select Your Skills & Community Causes
-            </Text>
-            <View style={styles.chipsWrap}>
-              {SKILL_OPTIONS.map((skill) => {
-                const active = selectedSkills.includes(skill);
-                return (
-                  <TouchableOpacity
-                    key={skill}
-                    activeOpacity={0.8}
-                    onPress={() => toggleSkill(skill)}
-                    style={[styles.skillChip, active && styles.skillChipActive]}
-                  >
-                    <Ionicons
-                      name={active ? 'checkmark-circle' : 'add-circle-outline'}
-                      size={15}
-                      color={active ? COLORS.textInverse : COLORS.textMuted}
-                    />
-                    <Text
-                      style={[
-                        styles.skillChipText,
-                        active && styles.skillChipTextActive,
-                      ]}
-                    >
-                      {skill}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </View>
-
-          {/* Terms Switch */}
           <View style={styles.termsRow}>
             <Switch
               value={agreedTerms}
@@ -251,7 +189,7 @@ export const SignupScreen: React.FC<Props> = ({ navigation, route }) => {
               thumbColor={COLORS.bgSurface}
             />
             <Text style={styles.termsText}>
-              I agree to the Community Safety Guidelines & Privacy Policy
+              Agree to Community Safety Guidelines & Terms
             </Text>
           </View>
           {errors.terms ? (
@@ -288,44 +226,18 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 22,
-    paddingTop: 10,
+    paddingTop: 12,
     paddingBottom: 32,
     maxWidth: 460,
     width: '100%',
     alignSelf: 'center',
-  },
-  backNav: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 8,
-    alignSelf: 'flex-start',
-    paddingVertical: 4,
-  },
-  backText: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: COLORS.brand,
-    marginLeft: 2,
-  },
-  screenTitle: {
-    fontSize: 27,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-    letterSpacing: -0.6,
-  },
-  screenSubtitle: {
-    fontSize: 14,
-    color: COLORS.textSecondary,
-    marginTop: 4,
-    marginBottom: 14,
-    lineHeight: 20,
   },
   segmentedBar: {
     flexDirection: 'row',
     backgroundColor: COLORS.bgSubtle,
     borderRadius: RADIUS.sm,
     padding: 4,
-    marginBottom: 16,
+    marginBottom: 14,
   },
   segmentButton: {
     flex: 1,
@@ -355,49 +267,6 @@ const styles = StyleSheet.create({
     padding: 18,
     marginBottom: 14,
     ...SHADOWS.card,
-  },
-  skillsCard: {
-    backgroundColor: COLORS.bgSurface,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.borderSubtle,
-    padding: 16,
-    marginBottom: 14,
-    ...SHADOWS.card,
-  },
-  sectionLabel: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.textMuted,
-    marginBottom: 10,
-  },
-  chipsWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  skillChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: RADIUS.pill,
-    backgroundColor: COLORS.bgGrouped,
-    borderWidth: 1,
-    borderColor: COLORS.borderDefault,
-  },
-  skillChipActive: {
-    backgroundColor: COLORS.brand,
-    borderColor: COLORS.brand,
-  },
-  skillChipText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: COLORS.textPrimary,
-  },
-  skillChipTextActive: {
-    color: COLORS.textInverse,
   },
   termsRow: {
     flexDirection: 'row',
