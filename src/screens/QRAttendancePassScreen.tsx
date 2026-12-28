@@ -30,11 +30,7 @@ export const QRAttendancePassScreen: React.FC<Props> = ({
           <ScreenHeader
             title="QR Check-In Pass"
             backLabel="My Schedule"
-            onBack={() =>
-              navigation.canGoBack()
-                ? navigation.goBack()
-                : navigation.navigate('MyActivities')
-            }
+            onBack={() => navigation.navigate('MyActivities')}
           />
 
           {/* Apple Wallet-Style Shift Pass */}

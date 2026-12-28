@@ -33,11 +33,7 @@ export const VerifiedCertificateScreen: React.FC<Props> = ({ navigation }) => {
           <ScreenHeader
             title="Service Certificate"
             backLabel="Profile"
-            onBack={() =>
-              navigation.canGoBack()
-                ? navigation.goBack()
-                : navigation.navigate('Profile')
-            }
+            onBack={() => navigation.navigate('Profile')}
           />
 
           <View style={styles.certCard}>

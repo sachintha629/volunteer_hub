@@ -47,11 +47,7 @@ export const ChatConversationScreen: React.FC<Props> = ({
             <ScreenHeader
               title={thread.title}
               backLabel="Messages"
-              onBack={() =>
-                navigation.canGoBack()
-                  ? navigation.goBack()
-                  : navigation.navigate('Messages')
-              }
+              onBack={() => navigation.navigate('Messages')}
             />
 
             {thread.linkedEventTitle ? (
