@@ -35,7 +35,7 @@ function buildLeafletHtml(initialPins: PinDTO[], selectedId?: string): string {
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     var map = L.map('map', { zoomControl: false }).setView([${COLOMBO_CENTER.latitude}, ${COLOMBO_CENTER.longitude}], 11);
-    L.control.zoom({ position: 'topright' }).addTo(map);
+    L.control.zoom({ position: 'bottomleft' }).addTo(map);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '&copy; OpenStreetMap contributors'
@@ -79,7 +79,7 @@ function buildLeafletHtml(initialPins: PinDTO[], selectedId?: string): string {
           '<div style="font-size:11px;color:#64748B;">' + esc(p.location) + ' • ' + esc(p.dateLabel) + '</div>' +
           '<button class="vh-popup-btn" onclick="window.openPin(\\'' + esc(p.id) + '\\')">View Opportunity →</button>' +
           '</div>';
-        m.bindPopup(html, { autoPanPaddingTopLeft: [16, 16], autoPanPaddingBottomRight: [48, 28] });
+        m.bindPopup(html, { maxWidth: 220, autoPanPaddingTopLeft: [16, 16], autoPanPaddingBottomRight: [16, 44] });
         m.on('click', function() { post({ type: 'select', id: p.id }); });
         m.addTo(layer);
         markers[p.id] = m;

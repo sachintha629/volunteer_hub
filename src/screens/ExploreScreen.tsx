@@ -181,8 +181,8 @@ export const ExploreScreen: React.FC<Props> = ({ navigation, route }) => {
           >
             <View style={styles.mapHeader}>
               <View style={styles.mapTitleRow}>
-                <Ionicons name="earth-outline" size={16} color={COLORS.brand} />
-                <Text style={styles.mapTitle}>Colombo OpenStreetMap</Text>
+                <Ionicons name="map-outline" size={16} color={COLORS.brand} />
+                <Text style={styles.mapTitle}>Map</Text>
               </View>
               <View style={styles.pinsBadge}>
                 <Text style={styles.pinsBadgeText}>

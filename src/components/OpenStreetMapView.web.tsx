@@ -44,7 +44,7 @@ export const OpenStreetMapView: React.FC<OpenStreetMapViewProps> = ({
       scrollWheelZoom: true,
     });
 
-    L.control.zoom({ position: 'topright' }).addTo(map);
+    L.control.zoom({ position: 'bottomleft' }).addTo(map);
 
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
@@ -144,8 +144,9 @@ export const OpenStreetMapView: React.FC<OpenStreetMapViewProps> = ({
       popupEl.appendChild(btn);
 
       marker.bindPopup(popupEl, {
+        maxWidth: 220,
         autoPanPaddingTopLeft: [16, 16],
-        autoPanPaddingBottomRight: [48, 28],
+        autoPanPaddingBottomRight: [16, 44],
       });
       marker.on('click', () => {
         onSelectRef.current(opp.id);
