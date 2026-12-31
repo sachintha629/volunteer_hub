@@ -95,6 +95,7 @@ export const INITIAL_OPPORTUNITIES: VolunteerOpportunity[] = [
     skillsNeeded: ['Teamwork', 'Environmental Care'],
     description:
       'Help restore marine turtle nesting grounds along Mount Lavinia shoreline. Protective gloves, sorting bags, hydration, and QR-verified volunteer certificates are provided to all participants.',
+    coordinates: { latitude: 6.8301, longitude: 79.863, color: '#0D9488' },
     mapCoords: { xPercent: 25, yPercent: 36, color: '#0D9488' },
   },
   {
@@ -117,6 +118,7 @@ export const INITIAL_OPPORTUNITIES: VolunteerOpportunity[] = [
     skillsNeeded: ['Logistics', 'Food Relief'],
     description:
       'Urgent community response packing 500 emergency dry-ration and clean-water kits for flood-affected households across Colombo suburbs.',
+    coordinates: { latitude: 6.9157, longitude: 79.8636, color: '#FF3B30' },
     mapCoords: { xPercent: 58, yPercent: 66, color: '#FF3B30' },
   },
   {
@@ -139,6 +141,7 @@ export const INITIAL_OPPORTUNITIES: VolunteerOpportunity[] = [
     skillsNeeded: ['First Aid', 'Elder Care'],
     description:
       'Prepare warm evening meals and assist senior residents with wellness checks, reading sessions, and companionship activities.',
+    coordinates: { latitude: 6.8649, longitude: 79.8997, color: '#007AFF' },
     mapCoords: { xPercent: 78, yPercent: 40, color: '#007AFF' },
   },
   {
@@ -161,6 +164,7 @@ export const INITIAL_OPPORTUNITIES: VolunteerOpportunity[] = [
     skillsNeeded: ['IT & Coding', 'Youth Tutoring'],
     description:
       'Mentor school students in basic web development, digital safety, and programming problem-solving.',
+    coordinates: { latitude: 6.848, longitude: 79.9265, color: '#0D9488' },
     mapCoords: { xPercent: 42, yPercent: 28, color: '#0D9488' },
   },
   {
@@ -184,6 +188,7 @@ export const INITIAL_OPPORTUNITIES: VolunteerOpportunity[] = [
     skillsNeeded: ['First Aid', 'Logistics'],
     description:
       'Delivering essential prescriptions from National Hospital pharmacy to 12 mobility-impaired senior households in Borella.',
+    coordinates: { latitude: 6.9188, longitude: 79.869, color: '#FF3B30' },
     mapCoords: { xPercent: 66, yPercent: 24, color: '#FF3B30' },
   },
 ];

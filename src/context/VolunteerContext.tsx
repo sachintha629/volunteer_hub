@@ -30,6 +30,11 @@ interface VolunteerContextValue {
   notifications: AppNotification[];
   unreadNotificationCount: number;
   markAllNotificationsRead: () => void;
+  checkedInMap: Record<string, string>;
+  checkInOpportunity: (opportunityId: string) => {
+    timestamp: string;
+    opportunity: VolunteerOpportunity;
+  };
   stats: UserStats;
 }
 
@@ -48,6 +53,7 @@ export const VolunteerProvider: React.FC<{ children: React.ReactNode }> = ({
     useState<ChatThread[]>(INITIAL_CHAT_THREADS);
   const [notifications, setNotifications] =
     useState<AppNotification[]>(INITIAL_NOTIFICATIONS);
+  const [checkedInMap, setCheckedInMap] = useState<Record<string, string>>({});
 
   const updateUserProfile = (updates: Partial<UserProfile>) => {
     setUserProfile((prev) => {
@@ -152,6 +158,43 @@ export const VolunteerProvider: React.FC<{ children: React.ReactNode }> = ({
     setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
   };
 
+  const checkInOpportunity = (opportunityId: string) => {
+    const opp = getOpportunityById(opportunityId);
+    const now = new Date();
+    const timestamp = now.toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+
+    setCheckedInMap((prev) => ({ ...prev, [opp.id]: timestamp }));
+    setOpportunities((prev) =>
+      prev.map((item) =>
+        item.id === opp.id
+          ? {
+              ...item,
+              isJoined: true,
+              roleLabel: `Checked In • Verified at ${timestamp}`,
+            }
+          : item
+      )
+    );
+    setNotifications((prev) => [
+      {
+        id: `notif-checkin-${Date.now()}`,
+        initials: 'QR',
+        title: `Check-In Verified: ${opp.title}`,
+        time: 'Just now',
+        subtitle: `Gate scan logged at ${timestamp} (+${opp.creditHours}.0 verified hours queued).`,
+        isRead: false,
+        targetRoute: 'QRAttendancePass',
+        targetOpportunityId: opp.id,
+      },
+      ...prev,
+    ]);
+
+    return { timestamp, opportunity: opp };
+  };
+
   const unreadNotificationCount = useMemo(
     () => notifications.filter((n) => !n.isRead).length,
     [notifications]
@@ -186,6 +229,8 @@ export const VolunteerProvider: React.FC<{ children: React.ReactNode }> = ({
     notifications,
     unreadNotificationCount,
     markAllNotificationsRead,
+    checkedInMap,
+    checkInOpportunity,
     stats,
   };
 

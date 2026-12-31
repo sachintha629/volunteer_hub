@@ -30,6 +30,7 @@ export interface VolunteerOpportunity {
   roleLabel?: string;
   skillsNeeded?: string[];
   description: string;
+  coordinates?: { latitude: number; longitude: number; color?: string };
   mapCoords?: { xPercent: number; yPercent: number; color: string };
 }
 
