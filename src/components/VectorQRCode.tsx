@@ -1,75 +1,116 @@
-import React from 'react';
-import { View, StyleSheet } from 'react-native';
+import React, { useMemo } from 'react';
+import { View, Text, StyleSheet } from 'react-native';
+import QRCode from 'qrcode';
 import { COLORS, RADIUS } from '../theme/theme';
 
 interface VectorQRCodeProps {
+  /** Exact text/JSON payload to encode as a standards-compliant QR code. */
+  value: string;
+  /** Target square pixel size (rounded down to an exact integer module grid for razor-sharp scanning). */
   size?: number;
+  /** ISO/IEC 18004 quiet zone in modules (minimum 4 recommended for reliable camera scanning). */
+  quietZone?: number;
+  errorCorrectionLevel?: 'L' | 'M' | 'Q' | 'H';
+}
+
+interface DarkRun {
+  startCol: number;
+  length: number;
 }
 
 /**
- * Pure React Native QR-code matrix graphic that renders identically
- * on iOS, Android, and Web without requiring native SVG dependencies.
+ * Pure React Native ISO/IEC 18004 QR code renderer powered by `qrcode`.
+ * Merges adjacent dark modules into contiguous horizontal bars and enforces
+ * integer module sizing + a 4-module white quiet zone so phone cameras scan
+ * reliably across iOS, Android, and Web without SVG dependencies.
  */
-const MATRIX: string[] = [
-  '1111111010201111111',
-  '1000001001001000001',
-  '1022201022101011101',
-  '1022201010101011101',
-  '1022201001001011101',
-  '1000001020201000001',
-  '1111111010101111111',
-  '0000000011010000000',
-  '1011011102201101010',
-  '0100100022220010110',
-  '1101111022221011001',
-  '0000000010101001011',
-  '1111111011011010220',
-  '1000001000110110220',
-  '1011101010010101001',
-  '1011101011001011101',
-  '1011101001100100110',
-  '1000001010011010011',
-  '1111111011010111101',
-];
+export const VectorQRCode: React.FC<VectorQRCodeProps> = ({
+  value,
+  size = 220,
+  quietZone = 4,
+  errorCorrectionLevel = 'M',
+}) => {
+  const matrix = useMemo(() => {
+    try {
+      const qr = QRCode.create(value || 'VolunteerHub', {
+        errorCorrectionLevel,
+      });
+      const moduleCount = qr.modules.size;
+      const rows: DarkRun[][] = [];
 
-export const VectorQRCode: React.FC<VectorQRCodeProps> = ({ size = 168 }) => {
-  const count = MATRIX.length;
-  const padding = 12;
-  const cellSize = (size - padding * 2) / count;
+      for (let r = 0; r < moduleCount; r++) {
+        const runs: DarkRun[] = [];
+        let c = 0;
+        while (c < moduleCount) {
+          if (qr.modules.get(r, c)) {
+            const startCol = c;
+            while (c < moduleCount && qr.modules.get(r, c)) {
+              c++;
+            }
+            runs.push({ startCol, length: c - startCol });
+          } else {
+            c++;
+          }
+        }
+        rows.push(runs);
+      }
+
+      return { moduleCount, rows, error: false };
+    } catch {
+      return { moduleCount: 0, rows: [] as DarkRun[][], error: true };
+    }
+  }, [value, errorCorrectionLevel]);
+
+  if (matrix.error || matrix.moduleCount === 0) {
+    return (
+      <View style={[styles.fallback, { width: size, height: size }]}>
+        <Text style={styles.fallbackText}>QR generation failed</Text>
+      </View>
+    );
+  }
+
+  const totalUnits = matrix.moduleCount + quietZone * 2;
+  const cellSize = Math.max(2, Math.floor(size / totalUnits));
+  const actualSize = totalUnits * cellSize;
+  const pad = quietZone * cellSize;
 
   return (
     <View
+      testID="real-qr-code"
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={`Scannable QR code: ${value}`}
       style={[
         styles.wrapper,
         {
-          width: size,
-          height: size,
-          padding,
+          width: actualSize,
+          height: actualSize,
+          padding: pad,
         },
       ]}
-      accessibilityLabel="QR Attendance Pass Code"
     >
-      {MATRIX.map((row, rIdx) => (
-        <View key={rIdx} style={styles.row}>
-          {row.split('').map((cell, cIdx) => {
-            const bg =
-              cell === '2'
-                ? COLORS.brand
-                : cell === '1'
-                ? COLORS.textPrimary
-                : 'transparent';
-            return (
-              <View
-                key={`${rIdx}-${cIdx}`}
-                style={{
-                  width: cellSize,
-                  height: cellSize,
-                  backgroundColor: bg,
-                  borderRadius: cell === '0' ? 0 : 1.5,
-                }}
-              />
-            );
-          })}
+      {matrix.rows.map((runs, rIdx) => (
+        <View
+          key={rIdx}
+          style={{
+            position: 'relative',
+            width: matrix.moduleCount * cellSize,
+            height: cellSize,
+          }}
+        >
+          {runs.map((run) => (
+            <View
+              key={run.startCol}
+              style={{
+                position: 'absolute',
+                left: run.startCol * cellSize,
+                top: 0,
+                width: run.length * cellSize,
+                height: cellSize,
+                backgroundColor: '#000000',
+              }}
+            />
+          ))}
         </View>
       ))}
     </View>
@@ -78,12 +119,22 @@ export const VectorQRCode: React.FC<VectorQRCodeProps> = ({ size = 168 }) => {
 
 const styles = StyleSheet.create({
   wrapper: {
-    backgroundColor: COLORS.bgSurface,
+    backgroundColor: '#FFFFFF',
     borderRadius: RADIUS.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  row: {
-    flexDirection: 'row',
+  fallback: {
+    backgroundColor: COLORS.bgSurface,
+    borderRadius: RADIUS.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.borderSubtle,
+  },
+  fallbackText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.textSecondary,
   },
 });

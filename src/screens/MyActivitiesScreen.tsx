@@ -23,7 +23,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'MyActivities'>;
 type ActivityTab = 'Upcoming' | 'Completed' | 'Hosted';
 
 export const MyActivitiesScreen: React.FC<Props> = ({ navigation, route }) => {
-  const { opportunities, toggleJoinOpportunity } = useVolunteer();
+  const { opportunities, toggleJoinOpportunity, checkedInMap } = useVolunteer();
   const [activeTab, setActiveTab] = useState<ActivityTab>(
     route.params?.initialTab ?? 'Upcoming'
   );
@@ -172,7 +172,9 @@ export const MyActivitiesScreen: React.FC<Props> = ({ navigation, route }) => {
                       {shift.fullDateLabel || shift.dateLabel}
                     </Text>
                     <Text style={styles.shiftStatus}>
-                      {shift.roleLabel || 'Approved • Gate Check-In'}
+                      {checkedInMap[shift.id]
+                        ? `✓ Checked In at ${checkedInMap[shift.id]}`
+                        : shift.roleLabel || 'Approved • Gate Check-In'}
                     </Text>
 
                     <View style={styles.shiftActions}>
