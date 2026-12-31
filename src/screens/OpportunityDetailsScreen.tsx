@@ -5,6 +5,8 @@ import {
   ScrollView,
   Alert,
   Share,
+  Linking,
+  TouchableOpacity,
   StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,6 +16,10 @@ import { RootStackParamList } from '../types/navigation';
 import { useVolunteer } from '../context/VolunteerContext';
 import { AppButton } from '../components/AppButton';
 import { ScreenHeader } from '../components/ScreenHeader';
+import {
+  buildOpenStreetMapUrl,
+  resolveSriLankaCoordinates,
+} from '../utils/geo';
 import { COLORS, RADIUS, SHADOWS } from '../theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'OpportunityDetails'>;
@@ -135,10 +141,29 @@ export const OpportunityDetailsScreen: React.FC<Props> = ({
 
             <View style={styles.infoRow}>
               <Ionicons name="location-outline" size={18} color={COLORS.brand} />
-              <Text style={styles.infoText}>
-                <Text style={styles.infoBold}>Meeting Point: </Text>
-                {opp.meetingPoint || opp.location}
-              </Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.infoText}>
+                  <Text style={styles.infoBold}>Meeting Point: </Text>
+                  {opp.meetingPoint || opp.location}
+                </Text>
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  style={styles.osmLinkRow}
+                  onPress={() => {
+                    const c =
+                      opp.coordinates ??
+                      resolveSriLankaCoordinates(opp.location);
+                    Linking.openURL(
+                      buildOpenStreetMapUrl(c.latitude, c.longitude, 16)
+                    );
+                  }}
+                >
+                  <Ionicons name="map-outline" size={13} color={COLORS.brand} />
+                  <Text style={styles.osmLinkText}>
+                    Open in OpenStreetMap ↗
+                  </Text>
+                </TouchableOpacity>
+              </View>
             </View>
 
             <View style={[styles.infoRow, { marginBottom: 0 }]}>
@@ -283,6 +308,17 @@ const styles = StyleSheet.create({
   },
   infoBold: {
     fontWeight: '700',
+  },
+  osmLinkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: 4,
+  },
+  osmLinkText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.brand,
   },
   cardHeading: {
     fontSize: 16,

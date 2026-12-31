@@ -7,6 +7,7 @@ import {
   FlatList,
   TouchableOpacity,
   Alert,
+  Linking,
   StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -18,6 +19,11 @@ import { OPPORTUNITY_CATEGORIES } from '../data/mockVolunteerData';
 import { OpportunityCard } from '../components/OpportunityCard';
 import { FloatingTabBar } from '../components/FloatingTabBar';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { OpenStreetMapView } from '../components/OpenStreetMapView';
+import {
+  buildOpenStreetMapUrl,
+  resolveSriLankaCoordinates,
+} from '../utils/geo';
 import { COLORS, RADIUS, SHADOWS } from '../theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Explore'>;
@@ -169,19 +175,15 @@ export const ExploreScreen: React.FC<Props> = ({ navigation, route }) => {
             }}
           />
 
-          {/* Interactive Colombo Live Impact Map */}
-          <TouchableOpacity
-            activeOpacity={0.95}
-            onPress={() =>
-              selectedPinOpp &&
-              navigation.navigate('OpportunityDetails', {
-                opportunityId: selectedPinOpp.id,
-              })
-            }
+          {/* Real OpenStreetMap Interactive Map */}
+          <View
             style={[styles.mapCard, viewMode === 'map' && styles.mapCardTall]}
           >
             <View style={styles.mapHeader}>
-              <Text style={styles.mapTitle}>Colombo Live Impact Map</Text>
+              <View style={styles.mapTitleRow}>
+                <Ionicons name="earth-outline" size={16} color={COLORS.brand} />
+                <Text style={styles.mapTitle}>Colombo OpenStreetMap</Text>
+              </View>
               <View style={styles.pinsBadge}>
                 <Text style={styles.pinsBadgeText}>
                   {filtered.length} Active Pins
@@ -189,64 +191,63 @@ export const ExploreScreen: React.FC<Props> = ({ navigation, route }) => {
               </View>
             </View>
 
-            <View
-              style={[
-                styles.mapCanvas,
-                viewMode === 'map' && styles.mapCanvasTall,
-              ]}
-            >
-              {/* Stylized Street Grid Lines */}
-              <View style={[styles.roadH, { top: '32%' }]} />
-              <View style={[styles.roadH, { top: '68%' }]} />
-              <View style={[styles.roadV, { left: '25%' }]} />
-              <View style={[styles.roadV, { left: '58%' }]} />
-              <View style={[styles.roadV, { left: '80%' }]} />
-
-              {filtered.map((opp, index) => {
-                const coords = opp.mapCoords ?? {
-                  xPercent: 20 + ((index * 17) % 60),
-                  yPercent: 25 + ((index * 23) % 50),
-                  color: opp.isUrgent ? COLORS.urgent : COLORS.brand,
-                };
-                const isSelected = selectedPinOpp?.id === opp.id;
-                return (
-                  <TouchableOpacity
-                    key={opp.id}
-                    activeOpacity={0.85}
-                    onPress={(e) => {
-                      e.stopPropagation();
-                      setSelectedPinId(opp.id);
-                    }}
-                    style={[
-                      styles.mapPin,
-                      {
-                        left: `${coords.xPercent}%`,
-                        top: `${coords.yPercent}%`,
-                        backgroundColor: coords.color,
-                        transform: [{ scale: isSelected ? 1.25 : 1 }],
-                      },
-                    ]}
-                  >
-                    <View style={styles.mapPinCore} />
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+            <OpenStreetMapView
+              opportunities={filtered}
+              selectedOpportunityId={selectedPinOpp?.id}
+              height={viewMode === 'map' ? 320 : 190}
+              onSelectOpportunity={(id) => setSelectedPinId(id)}
+              onOpenOpportunity={(id) =>
+                navigation.navigate('OpportunityDetails', {
+                  opportunityId: id,
+                })
+              }
+            />
 
             {selectedPinOpp ? (
               <View style={styles.selectedPinFooter}>
-                <Ionicons
-                  name="location"
-                  size={15}
-                  color={COLORS.brand}
-                />
-                <Text style={styles.selectedPinText} numberOfLines={1}>
-                  {selectedPinOpp.title} • {selectedPinOpp.distanceLabel || 'Colombo'}
-                </Text>
-                <Text style={styles.openLink}>Open →</Text>
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  style={styles.selectedPinInfo}
+                  onPress={() =>
+                    navigation.navigate('OpportunityDetails', {
+                      opportunityId: selectedPinOpp.id,
+                    })
+                  }
+                >
+                  <Ionicons
+                    name="location"
+                    size={15}
+                    color={COLORS.brand}
+                  />
+                  <Text style={styles.selectedPinText} numberOfLines={1}>
+                    {selectedPinOpp.title} •{' '}
+                    {selectedPinOpp.distanceLabel || selectedPinOpp.location}
+                  </Text>
+                  <Text style={styles.openLink}>Open →</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  style={styles.osmExtBtn}
+                  onPress={() => {
+                    const c =
+                      selectedPinOpp.coordinates ??
+                      resolveSriLankaCoordinates(selectedPinOpp.location);
+                    Linking.openURL(
+                      buildOpenStreetMapUrl(c.latitude, c.longitude, 15)
+                    );
+                  }}
+                >
+                  <Ionicons
+                    name="open-outline"
+                    size={13}
+                    color={COLORS.brand}
+                  />
+                  <Text style={styles.osmExtText}>OSM</Text>
+                </TouchableOpacity>
               </View>
             ) : null}
-          </TouchableOpacity>
+          </View>
 
           {/* Filtered Opportunity Cards */}
           {filtered.map((opp) => (
@@ -379,6 +380,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 10,
   },
+  mapTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
   mapTitle: {
     fontSize: 15,
     fontWeight: '700',
@@ -395,51 +401,16 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.textPrimary,
   },
-  mapCanvas: {
-    height: 98,
-    borderRadius: 12,
-    backgroundColor: COLORS.brandTint,
-    overflow: 'hidden',
-    position: 'relative',
-  },
-  mapCanvasTall: {
-    height: 196,
-  },
-  roadH: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    height: 4,
-    backgroundColor: 'rgba(255,255,255,0.9)',
-  },
-  roadV: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    width: 4,
-    backgroundColor: 'rgba(255,255,255,0.9)',
-  },
-  mapPin: {
-    position: 'absolute',
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    marginLeft: -11,
-    marginTop: -11,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...SHADOWS.card,
-  },
-  mapPinCore: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: COLORS.bgSurface,
-  },
   selectedPinFooter: {
     flexDirection: 'row',
     alignItems: 'center',
     marginTop: 10,
+    gap: 8,
+  },
+  selectedPinInfo: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 6,
   },
   selectedPinText: {
@@ -450,6 +421,22 @@ const styles = StyleSheet.create({
   },
   openLink: {
     fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.brand,
+  },
+  osmExtBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: COLORS.bgSurface,
+    borderWidth: 1,
+    borderColor: COLORS.brand,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: RADIUS.pill,
+  },
+  osmExtText: {
+    fontSize: 11,
     fontWeight: '700',
     color: COLORS.brand,
   },

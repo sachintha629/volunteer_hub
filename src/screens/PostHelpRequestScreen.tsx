@@ -23,6 +23,7 @@ import { useVolunteer } from '../context/VolunteerContext';
 import { FormInputField } from '../components/FormInputField';
 import { AppButton } from '../components/AppButton';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { resolveSriLankaCoordinates } from '../utils/geo';
 import { COLORS, RADIUS, SHADOWS } from '../theme/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PostHelpRequest'>;
@@ -63,6 +64,9 @@ export const PostHelpRequestScreen: React.FC<Props> = ({
       return;
     }
 
+    const resolvedLoc = location.trim() || 'Colombo District';
+    const gps = resolveSriLankaCoordinates(resolvedLoc);
+
     const created: VolunteerOpportunity = {
       id: `opp-${Date.now()}`,
       title: title.trim(),
@@ -74,8 +78,8 @@ export const PostHelpRequestScreen: React.FC<Props> = ({
       category,
       dateLabel: dateWindow.split('•')[0]?.trim() || 'Upcoming',
       fullDateLabel: dateWindow.trim(),
-      location: location.trim() || 'Colombo District',
-      meetingPoint: location.trim() || 'Colombo Community Hub',
+      location: resolvedLoc,
+      meetingPoint: resolvedLoc,
       distanceLabel: '1.2 km away',
       joinedCount: 1,
       totalSlots: Math.max(2, parseInt(volunteersNeeded, 10) || 5),
@@ -86,6 +90,11 @@ export const PostHelpRequestScreen: React.FC<Props> = ({
       roleLabel: 'Community Host',
       skillsNeeded: [category, 'Teamwork'],
       description: notes.trim() || 'Community support initiative.',
+      coordinates: {
+        latitude: gps.latitude,
+        longitude: gps.longitude,
+        color: isUrgent ? '#FF3B30' : '#0D9488',
+      },
       mapCoords: { xPercent: 48, yPercent: 52, color: isUrgent ? '#FF3B30' : '#0D9488' },
     };
 
